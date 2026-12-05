@@ -1,0 +1,67 @@
+name: freebsd-amd64 CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+permissions: 
+  contents: read
+
+jobs:
+  build:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        shell: cpa.sh {0}
+        working-directory: public
+
+    steps:
+    - name: Check out repository code
+      uses: actions/checkout@v7
+#    - name: Check out the public repository code
+#      uses: actions/checkout@v7
+#      with:
+#        repository: dcti/dnetc-client-base
+#        ref: master
+#        path: public
+    - name: Start VM
+      uses: cross-platform-actions/action@v1.6.0
+      with:
+        operating_system: freebsd
+        version: '15.1'
+    - name: Check environment
+      run: |
+          uname -a
+          echo $SHELL
+          pwd
+          ls -lah
+          whoami
+          env | sort
+    - name: build
+      run: |
+          sudo pkg install -y yasm wget gcc ispc
+          pwd
+          ./configure freebsd-amd64
+          make
+    - name: test
+      run: |
+          ./dnetc -test
+          ./dnetc -cpuinfo
+    - name: stress
+      if: github.event_name == 'workflow_dispatch'
+      run: ./dnetc -stress
+    - name: bench
+      if: github.event_name == 'workflow_dispatch'
+      run: ./dnetc -bench
+#    - name: upload
+#      uses: actions/upload-artifact@v7
+#      with:
+#        name: dnetc-artifact.tar.gz
+#        path: public/dnetc*.tar.gz
+#        archive: false
+#        if-no-files-found: error
