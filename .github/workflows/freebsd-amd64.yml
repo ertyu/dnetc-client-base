@@ -18,7 +18,7 @@ jobs:
     defaults:
       run:
         shell: cpa.sh {0}
-        working-directory: public
+#        working-directory: public
 
     steps:
     - name: Check out repository code
